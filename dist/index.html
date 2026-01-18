@@ -1,0 +1,1687 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>prova 5.0</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mappatura Campi Agricoli</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            overflow: hidden;
+            background-color: #000;
+        }
+        
+        #map {
+            width: 100vw;
+            height: 100vh;
+        }
+        
+        .gps-info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.85);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            z-index: 1000;
+            font-size: 14px;
+            line-height: 1.6;
+            border: 1px solid #444;
+            min-width: 180px;
+        }
+
+        .controls {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            display: flex;
+            gap: 10px;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            transition: all 0.3s;
+            min-width: 200px;
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        .btn-start {
+            background: linear-gradient(135deg, #00c853, #00e676);
+            color: white;
+        }
+
+        .btn-close {
+            background: linear-gradient(135deg, #2196F3, #64B5F6);
+            color: white;
+        }
+
+        .btn-end-activity {
+            background: linear-gradient(135deg, #f44336, #e57373);
+            color: white;
+        }
+
+        .recording-info {
+            background: rgba(255, 23, 68, 0.9);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .guide-instruction {
+            background: rgba(156, 39, 176, 0.9);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 15px;
+            font-size: 14px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-content h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: bold;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #00c853;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 25px;
+            flex-wrap: wrap;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            min-width: 100px;
+        }
+
+        .modal-btn-save {
+            background: #00c853;
+            color: white;
+        }
+
+        .modal-btn-cancel {
+            background: #999;
+            color: white;
+        }
+
+        .modal-btn-orange {
+            background: #FF9800;
+            color: white;
+        }
+
+        .fields-list {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.85);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            z-index: 1000;
+            max-width: 250px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .field-item {
+            padding: 10px;
+            margin: 5px 0;
+            background: rgba(255,255,255,0.1);
+            border-radius: 8px;
+            border-left: 4px solid #00c853;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .field-item:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .field-delete-btn, .field-guide-btn {
+            position: absolute;
+            top: 5px;
+            background: #f44336;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 25px;
+            height: 25px;
+            font-size: 14px;
+            cursor: pointer;
+            display: none;
+            z-index: 10;
+        }
+
+        .field-delete-btn {
+            right: 5px;
+        }
+
+        .field-guide-btn {
+            right: 35px;
+            background: #9C27B0;
+        }
+
+        .field-activity-btn {
+            right: 65px;
+            background: #4CAF50;
+        }
+
+        .field-item:hover .field-delete-btn,
+        .field-item:hover .field-guide-btn,
+        .field-item:hover .field-activity-btn {
+            display: block;
+        }
+
+        .field-item-title {
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .field-item-info {
+            font-size: 12px;
+            color: #aaa;
+            margin-top: 5px;
+        }
+
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            z-index: 2000;
+            text-align: center;
+            font-size: 18px;
+        }
+        
+        .spinner {
+            border: 4px solid rgba(255,255,255,0.3);
+            border-top: 4px solid #00ff00;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 15px auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .line-editable {
+            cursor: pointer;
+        }
+
+        .line-handle {
+            cursor: move !important;
+        }
+    </style>
+</head>
+<body>
+    <div id="loading" class="loading">
+        📡 Calibrazione GPS Alta Precisione...
+        <div class="spinner"></div>
+        <small style="font-size: 12px; color: #aaa;">Assicurati di essere all'aperto</small>
+    </div>
+    
+    <div id="map"></div>
+    
+    <div class="gps-info">
+        <div id="info">🌍 Inizializzazione...</div>
+    </div>
+
+    <div class="fields-list" id="fieldsList">
+        <h3 style="margin-bottom: 10px;">📋 Campi Registrati</h3>
+        <div id="fieldsContainer"></div>
+    </div>
+
+    <div class="controls">
+        <div id="guideInstruction" class="guide-instruction" style="display: none;"></div>
+        <div id="recordingInfo" class="recording-info" style="display: none;">
+            🔴 Registrazione in corso - <span id="pointCount">0</span> punti
+        </div>
+        <div style="display: flex; gap: 10px;">
+            <button id="undoBtn" class="btn btn-undo" style="display: none; min-width: 60px; padding: 15px;">
+                ↶ Annulla
+            </button>
+            <button id="endActivityBtn" class="btn btn-end-activity" style="display: none;">
+                ⏹️ Termina Attività
+            </button>
+            <button id="startBtn" class="btn btn-start">
+                📍 Inizia Registrazione Campo
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal Salva Campo -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <h2>💾 Salva Campo</h2>
+            <div class="form-group">
+                <label>Nome Campo:</label>
+                <input type="text" id="fieldName" placeholder="Es: Campo Nord">
+            </div>
+            <div class="form-group">
+                <label>Coltura:</label>
+                <input type="text" id="fieldCrop" placeholder="Es: Mais, Grano, Vigneto">
+            </div>
+            <div class="form-group">
+                <label>Gruppo (opzionale):</label>
+                <input type="text" id="fieldGroup" placeholder="Es: Default">
+            </div>
+            <div style="background: #f5f5f5; padding: 10px; border-radius: 8px; margin: 15px 0;">
+                <strong>📊 Dati Campo:</strong><br>
+                <span id="modalArea">Area: calcolo...</span><br>
+                <span id="modalDistance">Perimetro: calcolo...</span>
+            </div>
+            <div class="modal-buttons">
+                <button class="modal-btn modal-btn-cancel" onclick="cancelField()">Annulla</button>
+                <button class="modal-btn modal-btn-save" onclick="saveField()">Salva</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Linee Guida -->
+    <div id="guideModal" class="modal">
+        <div class="modal-content">
+            <h2>📏 Imposta Linee Guida</h2>
+            <div style="background: #f5f5f5; padding: 10px; border-radius: 8px; margin: 15px 0; font-size: 13px;">
+                📍 <strong>Scegli modalità:</strong><br><br>
+                <strong>Automatico AB:</strong> Genera linee parallele automatiche<br><br>
+                <strong>Manuale:</strong> Disegna singole linee dove vuoi<br><br>
+                <strong>Modifica:</strong> Accorcia/allunga le linee esistenti
+            </div>
+            <div class="modal-buttons">
+                <button class="modal-btn modal-btn-cancel" onclick="closeGuideModal()">Annulla</button>
+                <button class="modal-btn modal-btn-orange" onclick="startManualLines()">Manuale</button>
+                <button class="modal-btn modal-btn-orange" onclick="startEditMode()">Modifica</button>
+                <button class="modal-btn modal-btn-save" onclick="startGuideSetup()">Automatico AB</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Attività -->
+    <div id="activityModal" class="modal">
+        <div class="modal-content">
+            <h2>🚜 Avvia Attività</h2>
+            <div class="form-group">
+                <label>Nome Attività:</label>
+                <input type="text" id="activityName" placeholder="Es: Semina, Trattamento, Aratura">
+            </div>
+            <div class="form-group">
+                <label>Tipo Passata:</label>
+                <div style="display: flex; gap: 10px; flex-direction: column;">
+                    <button class="modal-btn modal-btn-save" onclick="selectActivityType('one')" style="width: 100%;">
+                        1 Linea per Fila
+                    </button>
+                    <button class="modal-btn modal-btn-save" onclick="selectActivityType('two')" style="width: 100%;">
+                        2 Linee per Fila
+                    </button>
+                    <button class="modal-btn modal-btn-save" onclick="selectActivityType('half')" style="width: 100%;">
+                        1/2 (Alternato)
+                    </button>
+                </div>
+            </div>
+            <div class="modal-buttons">
+                <button class="modal-btn modal-btn-cancel" onclick="closeActivityModal()">Annulla</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const map = L.map('map', {
+            maxZoom: 22,
+            zoomControl: true
+        }).setView([41.9028, 12.4964], 13);
+        
+        const satellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: '© Esri',
+            maxZoom: 22,
+            maxNativeZoom: 19
+        }).addTo(map);
+        
+        let userMarker = null;
+        let accuracyCircle = null;
+        let currentPosition = null;
+        
+        // Variabili per la registrazione
+        let isRecording = false;
+        let recordedPoints = [];
+        let currentPolyline = null;
+        let recordMarkers = [];
+        
+        // Variabili per le linee guida
+        let isSettingGuide = false;
+        let isDrawingManualLines = false;
+        let isEditMode = false;
+        let guidePointA = null;
+        let guidePointB = null;
+        let guideMarkerA = null;
+        let guideMarkerB = null;
+        let currentGuideDistance = 3;
+        let currentFieldForGuide = null;
+        let manualLines = [];
+        let editingLine = null;
+        let editingHandle = null;
+        
+        // Array per salvare i campi
+        let savedFields = [];
+        
+        const infoDiv = document.getElementById('info');
+        const loadingDiv = document.getElementById('loading');
+        const startBtn = document.getElementById('startBtn');
+        const undoBtn = document.getElementById('undoBtn');
+        const endActivityBtn = document.getElementById('endActivityBtn');
+        const recordingInfo = document.getElementById('recordingInfo');
+        const pointCount = document.getElementById('pointCount');
+        const modal = document.getElementById('modal');
+        const guideModal = document.getElementById('guideModal');
+        const activityModal = document.getElementById('activityModal');
+        const guideInstruction = document.getElementById('guideInstruction');
+        
+        let currentFieldForActivity = null;
+        let activeActivity = null;
+        let isActivityRunning = false;
+
+        const gpsOptions = {
+            enableHighAccuracy: true,
+            timeout: 15000,
+            maximumAge: 0
+        };
+
+        // Carica i campi salvati dal localStorage all'avvio
+        function loadSavedFields() {
+            const saved = localStorage.getItem('savedFields');
+            if (saved) {
+                try {
+                    const fieldsData = JSON.parse(saved);
+                    fieldsData.forEach(fieldData => {
+                        const polygon = L.polygon(fieldData.points, {
+                            color: fieldData.color,
+                            fillColor: fieldData.color,
+                            fillOpacity: 0.3,
+                            weight: 2
+                        }).addTo(map);
+                        
+                        polygon.bindPopup(`
+                            <b>${fieldData.name}</b><br>
+                            Coltura: ${fieldData.crop}<br>
+                            Area: ${fieldData.area.toFixed(2)} ha<br>
+                            Perimetro: ${fieldData.distance.toFixed(2)} m
+                        `);
+                        
+                        fieldData.polygon = polygon;
+                        fieldData.guideLines = [];
+                        fieldData.activities = fieldData.activities || [];
+                        fieldData.activityLines = fieldData.activityLines || [];
+                        
+                        // Ricarica le linee guida se esistono
+                        if (fieldData.guides && fieldData.guides.length > 0) {
+                            fieldData.guides.forEach(guide => {
+                                const line = L.polyline(guide.points, {
+                                    color: guide.color,
+                                    weight: guide.weight,
+                                    opacity: 0.8,
+                                    className: 'line-editable'
+                                }).addTo(map);
+                                
+                                line.fieldData = fieldData;
+                                fieldData.guideLines.push(line);
+                            });
+                            
+                            // Rigenera le linee di attività se esistono attività
+                            if (fieldData.activities && fieldData.activities.length > 0) {
+                                const lastActivity = fieldData.activities[fieldData.activities.length - 1];
+                                // Non ricaricare le linee blu all'avvio - le attività sono completate
+                            }
+                        }
+                        
+                        savedFields.push(fieldData);
+                    });
+                    updateFieldsList();
+                } catch (e) {
+                    console.error('Errore nel caricamento dei campi:', e);
+                }
+            }
+        }
+
+        // Salva i campi nel localStorage
+        function saveToLocalStorage() {
+            const fieldsData = savedFields.map(field => {
+                const guides = field.guideLines ? field.guideLines.map(line => ({
+                    points: line.getLatLngs().map(ll => [ll.lat, ll.lng]),
+                    color: line.options.color,
+                    weight: line.options.weight
+                })) : [];
+                
+                return {
+                    id: field.id,
+                    name: field.name,
+                    crop: field.crop,
+                    group: field.group,
+                    area: field.area,
+                    distance: field.distance,
+                    points: field.points,
+                    date: field.date,
+                    color: field.color,
+                    guides: guides,
+                    guideDistance: field.guideDistance,
+                    activities: field.activities || []
+                };
+            });
+            localStorage.setItem('savedFields', JSON.stringify(fieldsData));
+        }
+
+        // Funzione per calcolare l'area di un poligono
+        function calculateArea(points) {
+            if (points.length < 3) return 0;
+            let area = 0;
+            for (let i = 0; i < points.length; i++) {
+                const j = (i + 1) % points.length;
+                area += points[i][0] * points[j][1];
+                area -= points[j][0] * points[i][1];
+            }
+            area = Math.abs(area) / 2;
+            const areaHa = area * 111320 * 111320 * Math.cos(points[0][0] * Math.PI / 180) / 10000;
+            return areaHa;
+        }
+
+        // Funzione per calcolare la distanza totale
+        function calculateDistance(points) {
+            let distance = 0;
+            for (let i = 0; i < points.length - 1; i++) {
+                distance += map.distance(points[i], points[i + 1]);
+            }
+            if (points.length > 0) {
+                distance += map.distance(points[points.length - 1], points[0]);
+            }
+            return distance;
+        }
+
+        // Verifica se un punto è dentro il poligono
+        function isPointInPolygon(point, polygon) {
+            let inside = false;
+            for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+                const xi = polygon[i][0], yi = polygon[i][1];
+                const xj = polygon[j][0], yj = polygon[j][1];
+                
+                const intersect = ((yi > point[1]) !== (yj > point[1]))
+                    && (point[0] < (xj - xi) * (point[1] - yi) / (yj - yi) + xi);
+                if (intersect) inside = !inside;
+            }
+            return inside;
+        }
+
+        // Calcola intersezione tra due segmenti
+        function lineIntersection(p1, p2, p3, p4) {
+            const x1 = p1[0], y1 = p1[1];
+            const x2 = p2[0], y2 = p2[1];
+            const x3 = p3[0], y3 = p3[1];
+            const x4 = p4[0], y4 = p4[1];
+            
+            const denom = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4);
+            if (Math.abs(denom) < 1e-10) return null;
+            
+            const t = ((x1 - x3) * (y3 - y4) - (y1 - y3) * (x3 - x4)) / denom;
+            const u = -((x1 - x2) * (y1 - y3) - (y1 - y2) * (x1 - x3)) / denom;
+            
+            if (t >= 0 && t <= 1 && u >= 0 && u <= 1) {
+                return [
+                    x1 + t * (x2 - x1),
+                    y1 + t * (y2 - y1)
+                ];
+            }
+            
+            return null;
+        }
+
+        // Trova l'intersezione tra una linea e il bordo del poligono
+        function linePolygonIntersection(p1, p2, polygon) {
+            const intersections = [];
+            
+            for (let i = 0; i < polygon.length; i++) {
+                const p3 = polygon[i];
+                const p4 = polygon[(i + 1) % polygon.length];
+                
+                const intersection = lineIntersection(p1, p2, p3, p4);
+                if (intersection) {
+                    intersections.push(intersection);
+                }
+            }
+            
+            return intersections;
+        }
+
+        // Genera linee parallele
+        function generateParallelLines(pointA, pointB, distance, fieldPoints) {
+            const lines = [];
+            
+            // Calcola vettore direzione
+            const dx = pointB[0] - pointA[0];
+            const dy = pointB[1] - pointA[1];
+            const length = Math.sqrt(dx*dx + dy*dy);
+            
+            // Vettore perpendicolare normalizzato
+            const perpX = -dy / length;
+            const perpY = dx / length;
+            
+            // Converti distanza da metri a gradi
+            const avgLat = (pointA[0] + pointB[0]) / 2;
+            const distInDegreesLat = distance / 111320;
+            
+            // Linea principale tra A e B - BIANCA
+            const mainIntersections = linePolygonIntersection(pointA, pointB, fieldPoints);
+            if (mainIntersections.length >= 2) {
+                lines.push({
+                    points: [mainIntersections[0], mainIntersections[1]],
+                    color: '#FFFFFF',
+                    weight: 2
+                });
+            } else {
+                lines.push({
+                    points: [pointA, pointB],
+                    color: '#FFFFFF',
+                    weight: 2
+                });
+            }
+            
+            const maxLines = 100;
+            
+            // Funzione helper per creare una linea parallela
+            function createParallelLine(offsetDist) {
+                const extensionFactor = 10;
+                const extendedA = [
+                    pointA[0] - dx * extensionFactor,
+                    pointA[1] - dy * extensionFactor
+                ];
+                const extendedB = [
+                    pointB[0] + dx * extensionFactor,
+                    pointB[1] + dy * extensionFactor
+                ];
+                
+                const newA = [
+                    extendedA[0] + perpX * offsetDist,
+                    extendedA[1] + perpY * offsetDist * (111320 / (111320 * Math.cos(avgLat * Math.PI / 180)))
+                ];
+                const newB = [
+                    extendedB[0] + perpX * offsetDist,
+                    extendedB[1] + perpY * offsetDist * (111320 / (111320 * Math.cos(avgLat * Math.PI / 180)))
+                ];
+                
+                const intersections = linePolygonIntersection(newA, newB, fieldPoints);
+                
+                if (intersections.length >= 2) {
+                    intersections.sort((a, b) => {
+                        const distA = Math.sqrt((a[0] - newA[0])**2 + (a[1] - newA[1])**2);
+                        const distB = Math.sqrt((b[0] - newA[0])**2 + (b[1] - newA[1])**2);
+                        return distA - distB;
+                    });
+                    
+                    return {
+                        points: [intersections[0], intersections[1]],
+                        color: '#FFFFFF',
+                        weight: 2
+                    };
+                }
+                
+                return null;
+            }
+            
+            // Genera linee a destra
+            let consecutiveFailures = 0;
+            for (let i = 1; i <= maxLines; i++) {
+                const line = createParallelLine(distInDegreesLat * i);
+                if (line) {
+                    lines.push(line);
+                    consecutiveFailures = 0;
+                } else {
+                    consecutiveFailures++;
+                    if (consecutiveFailures > 5) break;
+                }
+            }
+            
+            // Genera linee a sinistra
+            consecutiveFailures = 0;
+            for (let i = 1; i <= maxLines; i++) {
+                const line = createParallelLine(-distInDegreesLat * i);
+                if (line) {
+                    lines.push(line);
+                    consecutiveFailures = 0;
+                } else {
+                    consecutiveFailures++;
+                    if (consecutiveFailures > 5) break;
+                }
+            }
+            
+            return lines;
+        }
+
+        // Gestione click sul bottone
+        startBtn.addEventListener('click', function() {
+            if (!isRecording) {
+                startRecording();
+            } else {
+                closeField();
+            }
+        });
+
+        // Gestione bottone Annulla ultimo punto
+        undoBtn.addEventListener('click', function() {
+            if (recordedPoints.length > 0) {
+                recordedPoints.pop();
+                const lastMarker = recordMarkers.pop();
+                map.removeLayer(lastMarker);
+                currentPolyline.setLatLngs(recordedPoints);
+                pointCount.textContent = recordedPoints.length;
+            }
+        });
+
+        // Gestione bottone Termina Attività
+        endActivityBtn.addEventListener('click', function() {
+            endActivity();
+        });
+
+        function startRecording() {
+            isRecording = true;
+            recordedPoints = [];
+            recordMarkers = [];
+            
+            startBtn.textContent = '⏹️ Chiudi Campo';
+            startBtn.className = 'btn btn-close';
+            undoBtn.style.display = 'block';
+            recordingInfo.style.display = 'block';
+            pointCount.textContent = '0';
+            
+            currentPolyline = L.polyline([], {
+                color: '#00c853',
+                weight: 3,
+                opacity: 0.8
+            }).addTo(map);
+        }
+
+        function closeField() {
+            if (recordedPoints.length < 3) {
+                alert('⚠️ Servono almeno 3 punti per creare un campo!');
+                return;
+            }
+            
+            const area = calculateArea(recordedPoints);
+            const distance = calculateDistance(recordedPoints);
+            
+            document.getElementById('modalArea').textContent = `Area: ${area.toFixed(2)} ha`;
+            document.getElementById('modalDistance').textContent = `Perimetro: ${distance.toFixed(2)} m`;
+            
+            modal.style.display = 'flex';
+            document.getElementById('fieldName').focus();
+        }
+
+        function cancelField() {
+            if (currentPolyline) {
+                map.removeLayer(currentPolyline);
+            }
+            recordMarkers.forEach(m => map.removeLayer(m));
+            
+            isRecording = false;
+            recordedPoints = [];
+            recordMarkers = [];
+            currentPolyline = null;
+            
+            startBtn.textContent = '📍 Inizia Registrazione Campo';
+            startBtn.className = 'btn btn-start';
+            undoBtn.style.display = 'none';
+            recordingInfo.style.display = 'none';
+            
+            modal.style.display = 'none';
+        }
+
+        function saveField() {
+            const name = document.getElementById('fieldName').value.trim();
+            const crop = document.getElementById('fieldCrop').value.trim();
+            const group = document.getElementById('fieldGroup').value.trim() || 'Default';
+            
+            if (!name || !crop) {
+                alert('⚠️ Nome campo e coltura sono obbligatori!');
+                return;
+            }
+            
+            const area = calculateArea(recordedPoints);
+            const distance = calculateDistance(recordedPoints);
+            const fieldId = new Date().getTime().toString();
+            const colors = ['#00c853', '#FF5722', '#2196F3', '#FFC107', '#9C27B0'];
+            const color = colors[savedFields.length % colors.length];
+            
+            const field = {
+                id: fieldId,
+                name: name,
+                crop: crop,
+                group: group,
+                area: area,
+                distance: distance,
+                points: recordedPoints,
+                date: new Date().toLocaleString('it-IT'),
+                color: color,
+                guideLines: [],
+                guides: [],
+                activities: [],
+                activityLines: []
+            };
+            
+            savedFields.push(field);
+            
+            if (currentPolyline) {
+                map.removeLayer(currentPolyline);
+            }
+            recordMarkers.forEach(m => map.removeLayer(m));
+            
+            const polygon = L.polygon(recordedPoints, {
+                color: color,
+                fillColor: color,
+                fillOpacity: 0.3,
+                weight: 2
+            }).addTo(map);
+            
+            polygon.bindPopup(`
+                <b>${name}</b><br>
+                Coltura: ${crop}<br>
+                Area: ${area.toFixed(2)} ha<br>
+                Perimetro: ${distance.toFixed(2)} m
+            `);
+            
+            field.polygon = polygon;
+            
+            saveToLocalStorage();
+            updateFieldsList();
+            
+            isRecording = false;
+            recordedPoints = [];
+            recordMarkers = [];
+            currentPolyline = null;
+            
+            startBtn.textContent = '📍 Inizia Registrazione Campo';
+            startBtn.className = 'btn btn-start';
+            undoBtn.style.display = 'none';
+            recordingInfo.style.display = 'none';
+            
+            modal.style.display = 'none';
+            
+            document.getElementById('fieldName').value = '';
+            document.getElementById('fieldCrop').value = '';
+            document.getElementById('fieldGroup').value = '';
+        }
+
+        function updateFieldsList() {
+            const container = document.getElementById('fieldsContainer');
+            container.innerHTML = '';
+            
+            if (savedFields.length === 0) {
+                container.innerHTML = '<p style="color: #888; font-size: 12px;">Nessun campo registrato</p>';
+                return;
+            }
+            
+            savedFields.forEach((field, index) => {
+                const item = document.createElement('div');
+                item.className = 'field-item';
+                
+                const activitiesInfo = field.activities && field.activities.length > 0 
+                    ? `<br><small style="color: #4CAF50;">📋 ${field.activities.length} attività</small>`
+                    : '';
+                
+                item.innerHTML = `
+                    <button class="field-activity-btn" onclick="openActivityModal(${index}); event.stopPropagation();" title="Avvia attività">🚜</button>
+                    <button class="field-guide-btn" onclick="openGuideModal(${index}); event.stopPropagation();" title="Linee guida">📏</button>
+                    <button class="field-delete-btn" onclick="deleteField(${index}); event.stopPropagation();">✕</button>
+                    <div class="field-item-title">🌾 ${field.name}</div>
+                    <div class="field-item-info">
+                        ${field.crop}<br>
+                        ${field.area.toFixed(2)} ha<br>
+                        ${field.date}${activitiesInfo}
+                    </div>
+                `;
+                item.onclick = () => {
+                    map.fitBounds(field.polygon.getBounds());
+                    field.polygon.openPopup();
+                };
+                container.appendChild(item);
+            });
+        }
+
+        function deleteField(index) {
+            if (confirm(`Vuoi eliminare il campo "${savedFields[index].name}"?`)) {
+                map.removeLayer(savedFields[index].polygon);
+                
+                if (savedFields[index].guideLines) {
+                    savedFields[index].guideLines.forEach(line => map.removeLayer(line));
+                }
+                
+                if (savedFields[index].activityLines) {
+                    savedFields[index].activityLines.forEach(line => map.removeLayer(line));
+                }
+                
+                savedFields.splice(index, 1);
+                saveToLocalStorage();
+                updateFieldsList();
+            }
+        }
+
+        function openGuideModal(index) {
+            currentFieldForGuide = savedFields[index];
+            
+            // Chiedi sempre la distanza
+            const distance = prompt('Inserisci la distanza tra le file in metri:', currentFieldForGuide.guideDistance || '3');
+            
+            if (distance === null) return;
+            
+            const distValue = parseFloat(distance);
+            if (isNaN(distValue) || distValue <= 0) {
+                alert('⚠️ Inserisci una distanza valida!');
+                return;
+            }
+            
+            currentGuideDistance = distValue;
+            currentFieldForGuide.guideDistance = distValue;
+            
+            guideModal.style.display = 'flex';
+        }
+
+        function closeGuideModal() {
+            guideModal.style.display = 'none';
+            currentFieldForGuide = null;
+        }
+
+        function openActivityModal(index) {
+            currentFieldForActivity = savedFields[index];
+            activityModal.style.display = 'flex';
+            document.getElementById('activityName').focus();
+        }
+
+        function closeActivityModal() {
+            activityModal.style.display = 'none';
+            currentFieldForActivity = null;
+            document.getElementById('activityName').value = '';
+        }
+
+        function selectActivityType(type) {
+            const activityName = document.getElementById('activityName').value.trim();
+            
+            if (!activityName) {
+                alert('⚠️ Inserisci il nome dell\'attività!');
+                return;
+            }
+
+            if (!currentFieldForActivity.guideLines || currentFieldForActivity.guideLines.length < 2) {
+                alert('⚠️ Devi prima creare le linee guida per questo campo!');
+                closeActivityModal();
+                return;
+            }
+
+            let distanceBetweenLines = null;
+            if (type === 'two') {
+                const distance = prompt('Inserisci la distanza tra le 2 linee in metri:', '1.5');
+                if (distance === null) return;
+                
+                const distValue = parseFloat(distance);
+                if (isNaN(distValue) || distValue <= 0) {
+                    alert('⚠️ Inserisci una distanza valida!');
+                    return;
+                }
+                distanceBetweenLines = distValue;
+            }
+
+            const activity = {
+                name: activityName,
+                type: type,
+                dateStart: new Date().toLocaleString('it-IT'),
+                dateEnd: null,
+                distanceBetweenLines: distanceBetweenLines
+            };
+
+            // Rimuovi le linee di attività precedenti se esistono
+            if (currentFieldForActivity.activityLines) {
+                currentFieldForActivity.activityLines.forEach(line => map.removeLayer(line));
+                currentFieldForActivity.activityLines = [];
+            }
+
+            // Genera le linee blu in base al tipo
+            generateActivityLines(currentFieldForActivity, type, distanceBetweenLines);
+
+            // Salva l'attività attiva
+            activeActivity = {
+                field: currentFieldForActivity,
+                activity: activity
+            };
+            isActivityRunning = true;
+
+            // Mostra il bottone "Termina Attività"
+            endActivityBtn.style.display = 'block';
+            guideInstruction.textContent = `🚜 Attività "${activityName}" in corso...`;
+            guideInstruction.style.display = 'block';
+
+            closeActivityModal();
+
+            alert(`✅ Attività "${activityName}" avviata!\n\nPremi "Termina Attività" quando hai finito.`);
+        }
+
+        function endActivity() {
+            if (!isActivityRunning || !activeActivity) return;
+
+            const field = activeActivity.field;
+            const activity = activeActivity.activity;
+
+            // Imposta la data di fine
+            activity.dateEnd = new Date().toLocaleString('it-IT');
+
+            // Salva l'attività completata
+            if (!field.activities) {
+                field.activities = [];
+            }
+            field.activities.push(activity);
+
+            // Rimuovi le linee blu dalla mappa
+            if (field.activityLines) {
+                field.activityLines.forEach(line => map.removeLayer(line));
+                field.activityLines = [];
+            }
+
+            // Reset stato
+            isActivityRunning = false;
+            activeActivity = null;
+            endActivityBtn.style.display = 'none';
+            guideInstruction.style.display = 'none';
+
+            saveToLocalStorage();
+            updateFieldsList();
+
+            alert(`✅ Attività "${activity.name}" completata e salvata!\n\nInizio: ${activity.dateStart}\nFine: ${activity.dateEnd}`);
+        }
+
+        function generateActivityLines(field, type, distanceBetweenLines) {
+            const guideLines = field.guideLines;
+            if (!guideLines || guideLines.length < 2) return;
+
+            field.activityLines = field.activityLines || [];
+
+            // Ordina le linee guida per posizione (dalla prima all'ultima)
+            const sortedLines = guideLines.slice().sort((a, b) => {
+                const latA = (a.getLatLngs()[0].lat + a.getLatLngs()[1].lat) / 2;
+                const latB = (b.getLatLngs()[0].lat + b.getLatLngs()[1].lat) / 2;
+                return latB - latA; // Ordine decrescente (dall'alto verso il basso)
+            });
+
+            // Per ogni coppia di linee consecutive
+            for (let i = 0; i < sortedLines.length - 1; i++) {
+                const line1 = sortedLines[i];
+                const line2 = sortedLines[i + 1];
+                
+                const latLngs1 = line1.getLatLngs();
+                const latLngs2 = line2.getLatLngs();
+
+                // Calcola direzione della linea (parallela alle linee guida)
+                const dir = [
+                    latLngs1[1].lat - latLngs1[0].lat,
+                    latLngs1[1].lng - latLngs1[0].lng
+                ];
+                
+                const dirLength = Math.sqrt(dir[0] * dir[0] + dir[1] * dir[1]);
+                const dirNorm = [dir[0] / dirLength, dir[1] / dirLength];
+
+                // Calcola il punto medio di ciascuna linea
+                const mid1 = [
+                    (latLngs1[0].lat + latLngs1[1].lat) / 2,
+                    (latLngs1[0].lng + latLngs1[1].lng) / 2
+                ];
+                const mid2 = [
+                    (latLngs2[0].lat + latLngs2[1].lat) / 2,
+                    (latLngs2[0].lng + latLngs2[1].lng) / 2
+                ];
+
+                if (type === 'one') {
+                    // 1 linea al centro tra le due linee bianche
+                    const center = [
+                        (mid1[0] + mid2[0]) / 2,
+                        (mid1[1] + mid2[1]) / 2
+                    ];
+                    
+                    const start = [center[0] - dirNorm[0] * 1, center[1] - dirNorm[1] * 1];
+                    const end = [center[0] + dirNorm[0] * 1, center[1] + dirNorm[1] * 1];
+                    
+                    const intersections = linePolygonIntersection(start, end, field.points);
+                    
+                    if (intersections.length >= 2) {
+                        const blueLine = L.polyline([intersections[0], intersections[1]], {
+                            color: '#2196F3',
+                            weight: 3,
+                            opacity: 0.9
+                        }).addTo(map);
+                        
+                        field.activityLines.push(blueLine);
+                    }
+                } else if (type === 'two') {
+                    // 2 linee equidistanti tra le due linee bianche
+                    const center = [
+                        (mid1[0] + mid2[0]) / 2,
+                        (mid1[1] + mid2[1]) / 2
+                    ];
+                    
+                    // Vettore perpendicolare (da line1 a line2)
+                    const perpVec = [mid2[0] - mid1[0], mid2[1] - mid1[1]];
+                    const perpLength = Math.sqrt(perpVec[0] * perpVec[0] + perpVec[1] * perpVec[1]);
+                    const perpNorm = [perpVec[0] / perpLength, perpVec[1] / perpLength];
+                    
+                    const offsetDegrees = (distanceBetweenLines / 2) / 111320;
+                    
+                    // Prima linea blu (spostata verso line1)
+                    const pos1 = [
+                        center[0] - perpNorm[0] * offsetDegrees,
+                        center[1] - perpNorm[1] * offsetDegrees
+                    ];
+                    
+                    const start1 = [pos1[0] - dirNorm[0] * 1, pos1[1] - dirNorm[1] * 1];
+                    const end1 = [pos1[0] + dirNorm[0] * 1, pos1[1] + dirNorm[1] * 1];
+                    const intersections1 = linePolygonIntersection(start1, end1, field.points);
+                    
+                    if (intersections1.length >= 2) {
+                        const blueLine1 = L.polyline([intersections1[0], intersections1[1]], {
+                            color: '#2196F3',
+                            weight: 3,
+                            opacity: 0.9
+                        }).addTo(map);
+                        field.activityLines.push(blueLine1);
+                    }
+                    
+                    // Seconda linea blu (spostata verso line2)
+                    const pos2 = [
+                        center[0] + perpNorm[0] * offsetDegrees,
+                        center[1] + perpNorm[1] * offsetDegrees
+                    ];
+                    
+                    const start2 = [pos2[0] - dirNorm[0] * 1, pos2[1] - dirNorm[1] * 1];
+                    const end2 = [pos2[0] + dirNorm[0] * 1, pos2[1] + dirNorm[1] * 1];
+                    const intersections2 = linePolygonIntersection(start2, end2, field.points);
+                    
+                    if (intersections2.length >= 2) {
+                        const blueLine2 = L.polyline([intersections2[0], intersections2[1]], {
+                            color: '#2196F3',
+                            weight: 3,
+                            opacity: 0.9
+                        }).addTo(map);
+                        field.activityLines.push(blueLine2);
+                    }
+                } else if (type === 'half') {
+                    // 1/2 - alternato (solo negli spazi pari: 0, 2, 4, 6...)
+                    if (i % 2 === 0) {
+                        const center = [
+                            (mid1[0] + mid2[0]) / 2,
+                            (mid1[1] + mid2[1]) / 2
+                        ];
+                        
+                        const start = [center[0] - dirNorm[0] * 1, center[1] - dirNorm[1] * 1];
+                        const end = [center[0] + dirNorm[0] * 1, center[1] + dirNorm[1] * 1];
+                        
+                        const intersections = linePolygonIntersection(start, end, field.points);
+                        
+                        if (intersections.length >= 2) {
+                            const blueLine = L.polyline([intersections[0], intersections[1]], {
+                                color: '#2196F3',
+                                weight: 3,
+                                opacity: 0.9
+                            }).addTo(map);
+                            
+                            field.activityLines.push(blueLine);
+                        }
+                    }
+                }
+            }
+        }
+
+        function startGuideSetup() {
+            if (currentFieldForGuide.guideLines && currentFieldForGuide.guideLines.length > 0) {
+                currentFieldForGuide.guideLines.forEach(line => map.removeLayer(line));
+                currentFieldForGuide.guideLines = [];
+            }
+            
+            guideModal.style.display = 'none';
+            isSettingGuide = true;
+            isDrawingManualLines = false;
+            isEditMode = false;
+            guidePointA = null;
+            guidePointB = null;
+            guideMarkerA = null;
+            guideMarkerB = null;
+            
+            guideInstruction.textContent = '📍 AUTOMATICO AB: Tocca il Punto A (inizio) dentro il campo';
+            guideInstruction.style.display = 'block';
+            
+            map.closePopup();
+            currentFieldForGuide.polygon.unbindPopup();
+            map.fitBounds(currentFieldForGuide.polygon.getBounds());
+        }
+
+        function startManualLines() {
+            guideModal.style.display = 'none';
+            isDrawingManualLines = true;
+            isSettingGuide = false;
+            isEditMode = false;
+            manualLines = [];
+            guidePointA = null;
+            guidePointB = null;
+            
+            guideInstruction.innerHTML = '📍 MANUALE: Tocca 2 punti per disegnare una linea<br><small>Clicca "Fine" quando hai finito</small>';
+            guideInstruction.style.display = 'block';
+            
+            if (!document.getElementById('finishManualBtn')) {
+                const finishBtn = document.createElement('button');
+                finishBtn.id = 'finishManualBtn';
+                finishBtn.className = 'btn btn-close';
+                finishBtn.textContent = '✅ Fine Linee Manuali';
+                finishBtn.style.minWidth = '200px';
+                finishBtn.onclick = finishManualLines;
+                document.querySelector('.controls').insertBefore(finishBtn, guideInstruction);
+            }
+            
+            map.closePopup();
+            currentFieldForGuide.polygon.unbindPopup();
+            map.fitBounds(currentFieldForGuide.polygon.getBounds());
+        }
+
+        function finishManualLines() {
+            isDrawingManualLines = false;
+            guideInstruction.style.display = 'none';
+            
+            const finishBtn = document.getElementById('finishManualBtn');
+            if (finishBtn) finishBtn.remove();
+            
+            const fieldData = currentFieldForGuide;
+            currentFieldForGuide.polygon.bindPopup(`
+                <b>${fieldData.name}</b><br>
+                Coltura: ${fieldData.crop}<br>
+                Area: ${fieldData.area.toFixed(2)} ha<br>
+                Perimetro: ${fieldData.distance.toFixed(2)} m
+            `);
+            
+            saveToLocalStorage();
+            
+            currentFieldForGuide = null;
+            guidePointA = null;
+            guidePointB = null;
+            
+            if (manualLines.length > 0) {
+                alert(`✅ ${manualLines.length} linee create!`);
+            }
+        }
+
+        function startEditMode() {
+            guideModal.style.display = 'none';
+            isEditMode = true;
+            isDrawingManualLines = false;
+            isSettingGuide = false;
+            
+            // DISABILITA IL DRAG DELLA MAPPA
+            map.dragging.disable();
+            
+            guideInstruction.innerHTML = '✏️ MODIFICA: Clicca su una linea, poi trascina gli estremi per allungarla/accorciarla<br><small>Clicca "Fine" quando hai finito</small>';
+            guideInstruction.style.display = 'block';
+            
+            if (!document.getElementById('finishEditBtn')) {
+                const finishBtn = document.createElement('button');
+                finishBtn.id = 'finishEditBtn';
+                finishBtn.className = 'btn btn-close';
+                finishBtn.textContent = '✅ Fine Modifica';
+                finishBtn.style.minWidth = '200px';
+                finishBtn.onclick = finishEditMode;
+                document.querySelector('.controls').insertBefore(finishBtn, guideInstruction);
+            }
+            
+            // Rendi le linee cliccabili
+            currentFieldForGuide.guideLines.forEach((line, idx) => {
+                line.on('click', function(e) {
+                    if (isEditMode) {
+                        selectLineForEdit(line);
+                        L.DomEvent.stopPropagation(e);
+                    }
+                });
+            });
+            
+            map.closePopup();
+            map.fitBounds(currentFieldForGuide.polygon.getBounds());
+        }
+
+        function selectLineForEdit(line) {
+            // Deseleziona linea precedente
+            if (editingLine) {
+                editingLine.setStyle({ weight: 2, color: '#FFFFFF' });
+                if (editingLine.handleA) map.removeLayer(editingLine.handleA);
+                if (editingLine.handleB) map.removeLayer(editingLine.handleB);
+            }
+            
+            editingLine = line;
+            line.setStyle({ weight: 4, color: '#FFD700' });
+            
+            const latLngs = line.getLatLngs();
+            const pointA = latLngs[0];
+            const pointB = latLngs[1];
+            
+            // Crea handle draggabili
+            const handleA = L.circleMarker(pointA, {
+                radius: 8,
+                fillColor: '#FF0000',
+                color: '#fff',
+                weight: 2,
+                fillOpacity: 1,
+                className: 'line-handle'
+            }).addTo(map);
+            
+            const handleB = L.circleMarker(pointB, {
+                radius: 8,
+                fillColor: '#2196F3',
+                color: '#fff',
+                weight: 2,
+                fillOpacity: 1,
+                className: 'line-handle'
+            }).addTo(map);
+            
+            editingLine.handleA = handleA;
+            editingLine.handleB = handleB;
+            
+            // Gestione drag per handleA
+            let draggingA = false;
+            handleA.on('mousedown touchstart', function(e) {
+                draggingA = true;
+                L.DomEvent.stopPropagation(e);
+                L.DomEvent.preventDefault(e);
+            });
+            
+            // Gestione drag per handleB
+            let draggingB = false;
+            handleB.on('mousedown touchstart', function(e) {
+                draggingB = true;
+                L.DomEvent.stopPropagation(e);
+                L.DomEvent.preventDefault(e);
+            });
+            
+            map.on('mousemove touchmove', function(e) {
+                if (draggingA) {
+                    const newPos = [e.latlng.lat, e.latlng.lng];
+                    if (isPointInPolygon(newPos, currentFieldForGuide.points)) {
+                        handleA.setLatLng(e.latlng);
+                        line.setLatLngs([e.latlng, handleB.getLatLng()]);
+                    }
+                } else if (draggingB) {
+                    const newPos = [e.latlng.lat, e.latlng.lng];
+                    if (isPointInPolygon(newPos, currentFieldForGuide.points)) {
+                        handleB.setLatLng(e.latlng);
+                        line.setLatLngs([handleA.getLatLng(), e.latlng]);
+                    }
+                }
+            });
+            
+            map.on('mouseup touchend', function() {
+                if (draggingA || draggingB) {
+                    draggingA = false;
+                    draggingB = false;
+                    saveToLocalStorage();
+                }
+            });
+        }
+
+        function finishEditMode() {
+            isEditMode = false;
+            guideInstruction.style.display = 'none';
+            
+            // RIABILITA IL DRAG DELLA MAPPA
+            map.dragging.enable();
+            
+            const finishBtn = document.getElementById('finishEditBtn');
+            if (finishBtn) finishBtn.remove();
+            
+            if (editingLine) {
+                editingLine.setStyle({ weight: 2, color: '#FFFFFF' });
+                if (editingLine.handleA) map.removeLayer(editingLine.handleA);
+                if (editingLine.handleB) map.removeLayer(editingLine.handleB);
+                editingLine = null;
+            }
+            
+            // Rimuovi tutti gli event listeners
+            currentFieldForGuide.guideLines.forEach(line => {
+                line.off('click');
+            });
+            
+            map.off('mousemove touchmove');
+            map.off('mouseup touchend');
+            
+            const fieldData = currentFieldForGuide;
+            currentFieldForGuide.polygon.bindPopup(`
+                <b>${fieldData.name}</b><br>
+                Coltura: ${fieldData.crop}<br>
+                Area: ${fieldData.area.toFixed(2)} ha<br>
+                Perimetro: ${fieldData.distance.toFixed(2)} m
+            `);
+            
+            saveToLocalStorage();
+            currentFieldForGuide = null;
+            
+            alert('✅ Modifiche salvate!');
+        }
+
+        // Click sulla mappa
+        map.on('click', function(e) {
+            if (isRecording) {
+                const point = [e.latlng.lat, e.latlng.lng];
+                recordedPoints.push(point);
+                
+                const marker = L.circleMarker(point, {
+                    radius: 6,
+                    fillColor: '#00c853',
+                    color: '#fff',
+                    weight: 2,
+                    opacity: 1,
+                    fillOpacity: 1
+                }).addTo(map);
+                
+                recordMarkers.push(marker);
+                marker.bindPopup(`Punto ${recordedPoints.length}`);
+                
+                currentPolyline.setLatLngs(recordedPoints);
+                pointCount.textContent = recordedPoints.length;
+            } else if (isDrawingManualLines) {
+                const point = [e.latlng.lat, e.latlng.lng];
+                
+                if (!isPointInPolygon(point, currentFieldForGuide.points)) {
+                    alert('⚠️ Il punto deve essere dentro il campo!');
+                    return;
+                }
+                
+                if (!guidePointA) {
+                    guidePointA = point;
+                    
+                    if (guideMarkerA) map.removeLayer(guideMarkerA);
+                    
+                    guideMarkerA = L.circleMarker(point, {
+                        radius: 6,
+                        fillColor: '#FF9800',
+                        color: '#fff',
+                        weight: 2,
+                        opacity: 1,
+                        fillOpacity: 1
+                    }).addTo(map);
+                    
+                    guideInstruction.innerHTML = '📍 MANUALE: Tocca il secondo punto<br><small>Clicca "Fine" quando hai finito</small>';
+                } else {
+                    guidePointB = point;
+                    
+                    const line = L.polyline([guidePointA, guidePointB], {
+                        color: '#FFFFFF',
+                        weight: 2,
+                        opacity: 0.8,
+                        className: 'line-editable'
+                    }).addTo(map);
+                    
+                    line.fieldData = currentFieldForGuide;
+                    currentFieldForGuide.guideLines.push(line);
+                    manualLines.push(line);
+                    
+                    if (guideMarkerA) {
+                        map.removeLayer(guideMarkerA);
+                        guideMarkerA = null;
+                    }
+                    
+                    guidePointA = null;
+                    guidePointB = null;
+                    
+                    guideInstruction.innerHTML = `📍 MANUALE: Linea creata! (${manualLines.length} totali)<br><small>Clicca "Fine" quando hai finito</small>`;
+                    
+                    saveToLocalStorage();
+                }
+            } else if (isSettingGuide) {
+                const point = [e.latlng.lat, e.latlng.lng];
+                
+                if (!isPointInPolygon(point, currentFieldForGuide.points)) {
+                    alert('⚠️ Il punto deve essere dentro il campo!');
+                    return;
+                }
+                
+                if (!guidePointA) {
+                    guidePointA = point;
+                    
+                    guideMarkerA = L.circleMarker(point, {
+                        radius: 8,
+                        fillColor: '#FF0000',
+                        color: '#fff',
+                        weight: 2,
+                        opacity: 1,
+                        fillOpacity: 1
+                    }).addTo(map);
+                    guideMarkerA.bindPopup('🔴 Punto A');
+                    
+                    guideInstruction.textContent = '📍 AUTOMATICO AB: Tocca il Punto B (fine) dentro il campo';
+                } else if (!guidePointB) {
+                    guidePointB = point;
+                    
+                    guideMarkerB = L.circleMarker(point, {
+                        radius: 8,
+                        fillColor: '#2196F3',
+                        color: '#fff',
+                        weight: 2,
+                        opacity: 1,
+                        fillOpacity: 1
+                    }).addTo(map);
+                    guideMarkerB.bindPopup('🔵 Punto B');
+                    
+                    const lines = generateParallelLines(
+                        guidePointA, 
+                        guidePointB, 
+                        currentGuideDistance,
+                        currentFieldForGuide.points
+                    );
+                    
+                    lines.forEach(lineData => {
+                        const line = L.polyline(lineData.points, {
+                            color: lineData.color,
+                            weight: lineData.weight,
+                            opacity: 0.8,
+                            className: 'line-editable'
+                        }).addTo(map);
+                        
+                        line.fieldData = currentFieldForGuide;
+                        currentFieldForGuide.guideLines.push(line);
+                    });
+                    
+                    currentFieldForGuide.guideDistance = currentGuideDistance;
+                    
+                    const fieldData = currentFieldForGuide;
+                    currentFieldForGuide.polygon.bindPopup(`
+                        <b>${fieldData.name}</b><br>
+                        Coltura: ${fieldData.crop}<br>
+                        Area: ${fieldData.area.toFixed(2)} ha<br>
+                        Perimetro: ${fieldData.distance.toFixed(2)} m
+                    `);
+                    
+                    saveToLocalStorage();
+                    
+                    isSettingGuide = false;
+                    guideInstruction.style.display = 'none';
+                    currentFieldForGuide = null;
+                    
+                    alert(`✅ ${lines.length} linee create!\n\nDistanza: ${currentGuideDistance}m`);
+                }
+            }
+        });
+
+        // GPS Position tracking
+        if (navigator.geolocation) {
+            function updatePosition(pos) {
+                const lat = pos.coords.latitude;
+                const lon = pos.coords.longitude;
+                const accuracy = pos.coords.accuracy;
+                const speed = pos.coords.speed ? (pos.coords.speed * 3.6).toFixed(1) : "0.0";
+                
+                currentPosition = { lat, lon };
+                
+                if (loadingDiv.style.display !== 'none') {
+                    loadingDiv.style.display = 'none';
+                    map.setView([lat, lon], 18);
+                }
+
+                let statusColor = "#00ff00";
+                let statusText = "✅ GPS Ottimale";
+                
+                if (accuracy > 15) {
+                    statusColor = "#ffcc00";
+                    statusText = "⚠️ Precisione Bassa";
+                }
+                if (accuracy > 40) {
+                    statusColor = "#ff4444";
+                    statusText = "❌ Segnale debole";
+                }
+
+                infoDiv.style.color = statusColor;
+                infoDiv.innerHTML = `
+                    <b>${statusText}</b><br>
+                    🚀 Velocità: <b>${speed} km/h</b><br>
+                    📍 Lat: ${lat.toFixed(6)}<br>
+                    📍 Lon: ${lon.toFixed(6)}<br>
+                    🎯 Precisione: ±${Math.round(accuracy)}m
+                `;
+
+                if (!userMarker) {
+                    userMarker = L.circleMarker([lat, lon], {
+                        color: '#fff',
+                        fillColor: '#FF0000',
+                        fillOpacity: 1,
+                        radius: 8,
+                        weight: 2
+                    }).addTo(map);
+                    
+                    accuracyCircle = L.circle([lat, lon], {
+                        color: '#2196F3',
+                        fillColor: '#2196F3',
+                        fillOpacity: 0.1,
+                        radius: accuracy,
+                        weight: 1
+                    }).addTo(map);
+                } else {
+                    userMarker.setLatLng([lat, lon]);
+                    accuracyCircle.setLatLng([lat, lon]);
+                    accuracyCircle.setRadius(accuracy);
+                }
+            }
+
+            navigator.geolocation.watchPosition(
+                updatePosition,
+                (error) => {
+                    let msg = "Errore GPS";
+                    if(error.code === 1) msg = "Permesso GPS negato";
+                    if(error.code === 3) msg = "Timeout GPS (Segnale assente)";
+                    infoDiv.innerHTML = `❌ ${msg}`;
+                    loadingDiv.innerHTML = `⚠️ ${msg}<br><small>Controlla le impostazioni del telefono</small>`;
+                },
+                gpsOptions
+            );
+        } else {
+            loadingDiv.innerHTML = '❌ Browser non supportato';
+        }
+
+        loadSavedFields();
+        updateFieldsList();
+    </script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
